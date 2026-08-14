@@ -1,171 +1,211 @@
-# Kanban Board for Atlas Tech Corp Ltd Engineers Task Management
+# Kanban API — Backend
 
-## **Project Overview**
+Backend (API REST + temps réel) de l'application **Kanban Board**, une application de gestion de tâches en mode Kanban avec collaboration en temps réel.
 
-This project involves developing an advanced Kanban board application to help engineering teams manage tasks efficiently. The application will feature typical Kanban functionalities such as creating, updating, and moving tasks across columns (_To Do_, _In Progress_, _Done_), along with enhanced features like task filtering, sorting, and real-time collaboration with discussion threads.
+L'API permet de gérer des tableaux (boards), colonnes, tâches, commentaires et labels, avec authentification, journal d'activité et notifications push. Les données sont stockées dans **Firebase Firestore** et l'authentification est gérée par **Firebase Auth**.
 
----
-
-## **Features**
-
-### **Core Features**
-
-- **Authentication**:
-  - User account creation with email and password confirmation.
-  - Secure login and logout functionality.
-- **Task Management**:
-  - Create tasks with detailed information (title, description, assignees, due dates, labels).
-  - Drag-and-drop functionality to move tasks between columns.
-- **Real-Time Collaboration**:
-  - Real-time task updates using Firebase or similar technology.
-  - Discussion threads for task-specific collaboration.
-- **Filtering and Sorting**: *( This is optional, with bonus point if implemented )*
-  - Filter tasks by status, assignee, label, or due date.
-  - Sort tasks by priority, due date, or creation date.
-
-
-### **Design and UX**
-
-- **Responsive Design**:
-  - Use the attached screenshot as reference or the Trello.com app
-  - Fully functional across desktop, tablet, and mobile devices.
-- **Accessibility**: *( This is optional, with bonus point if implemented )*
-  - ARIA roles and screen reader support.
-  - Full keyboard navigation for enhanced usability.
-
-### **Middle-Tier Features**
-
-- **API Development**:
-  - Built with **NestJS**, providing RESTful endpoints for:
-    - User authentication and management. Using Firebase for authentication is also permitted.
-    - CRUD operations for tasks, labels, and users.
-    - Task movement and column reorganization.
-  - Real-time updates via WebSocket integration.
-  - Pagination and search for efficient task filtering.
-- **Data Storage**:
-  - Persistent data storage using **Firebase**.
-- **Additional Enhancements**:
-  - Role-based access control (RBAC) for permissions (admin, member, viewer).
-  - Task activity logging to track updates and changes.
-  - Notifications and reminders for due tasks using Firebase Cloud Messaging (FCM).
-  - Offline synchronization for disconnected users.
-
-### **Performance and Security**
-
-- Optimized for fast load times and smooth interactions.
-- Input validation to protect against common vulnerabilities (e.g., XSS, SQL injection). *( This is optional, with bonus point if implemented )*
-- Token-based authentication using JWT or OAuth.
-
-### **Testing**: *( This is optional, with bonus point if implemented )*
-
-- **Unit Tests**: Critical component testing.
-- **End-to-End Tests**: Validation of core functionalities with Cypress or Selenium. 
-
-### **Bonus Features** *( This is optional, with bonus point if implemented )*
-
-- **Dark Mode**: A user-selectable dark theme for enhanced usability.
-- **Offline Support**: Temporary task updates while offline.
-- **Customizable Themes**: Allow users to personalize their experience.
+> **Documentation interactive de l'API** : disponible sur `/docs` (Swagger) une fois le serveur lancé.
 
 ---
 
-## **Technologies**
+## Technologies
 
-- **Frontend**: React/Angular with state management (Redux, NgRx).
-- **Styling**: SASS/SCSS for efficient and scalable styles.
-- **Backend**: NestJS for API development.
-- **Database**: Firebase for real-time data storage and updates.
-- **Testing**: Cypress/Selenium for end-to-end testing.
-- **Authentication**: JWT or OAuth for secure user sessions.
-
----
-
-# Project Submission Guidelines
-
-## Evaluation Criteria
-
-### 1. Technical Proficiency
-
-- **Frameworks and State Management**: Demonstrate expertise in using modern frontend frameworks and state management tools.
-- **Proficiency**: Show strong skills in HTML, CSS, and JavaScript/TypeScript.
-
-### 2. UX/UI Design
-
-- **Intuitive Interfaces**: Ability to create a user-friendly and visually appealing interface.
-
-### 3. Problem-Solving and Creativity
-
-- Provide innovative solutions for task management and real-time collaboration.
-
-### 4. Code Quality and Documentation
-
-- **Maintainability**: Write clean, maintainable, and well-documented code.
-- **Comments**: Include adequate comments to explain complex logic and decisions.
-
-### 5. Communication and Presentation
-
-- **Clarity**: Clearly explain design and development decisions.
-- **Technical Communication**: Effectively convey technical concepts.
+| Rôle | Technologie |
+|---|---|
+| Framework | [NestJS](https://nestjs.com) (TypeScript) |
+| Base de données | Firebase **Firestore** |
+| Authentification | Firebase Auth (tokens ID) |
+| Temps réel | Socket.IO |
+| Notifications push | Firebase Cloud Messaging (FCM) |
+| Documentation API | Swagger (`@nestjs/swagger`) |
+| Tests | Jest (unitaires) + Supertest (e2e) |
 
 ---
 
-## Additional Considerations
+## Fonctionnalités
 
-- **Time Limit**: Complete the project within **16 business days** from the day of receipt.
-- **Bonus Features**: Incorporate features like **dark mode**, **offline support**, etc., for extra credit.
+- **Authentification**
+  - `POST /auth/register` — création de compte (email + mot de passe)
+  - `POST /auth/login` — connexion, renvoie un `accessToken`
+  - `GET /auth/me` — profil de l'utilisateur connecté
+  - Les mots de passe sont gérés par Firebase (jamais stockés par le backend)
+- **Tableaux (boards)** : CRUD, gestion des membres avec rôles (**RBAC** : admin / member / viewer)
+- **Colonnes** : CRUD, réorganisation par glisser-déposer (`order`)
+- **Tâches** : CRUD, déplacement entre colonnes, réordonnancement, filtres (colonne, assigné, priorité, label, recherche, échéance), tri et **pagination**
+- **Labels** : CRUD (étiquettes colorées)
+- **Commentaires** : CRUD, compteur de commentaires
+- **Journal d'activité** : trace de toutes les actions sur un tableau (`GET /boards/:boardId/activities`)
+- **Temps réel** : événements Socket.IO poussés aux clients connectés sur un tableau
+- **Notifications FCM** : envoi automatique à la personne assignée à une tâche
+- **Validation** : `class-validator` sur toutes les entrées (whitelist activée)
 
 ---
 
-## Important Notes
+## Prérequis
 
-- **Confidentiality**: Treat this project as confidential. Do not share the repository or code publicly or with unauthorized individuals.
-- **Original Work**: Ensure all code and assets are original. Properly attribute any third-party libraries or resources.
-- **Deployment**: Deploy the application online. Ensure the live demo is functional and accessible for review.
-- **Use of AI**: The use of coding assisstant tools is not prohibited, bu should be limited. Please add comments to identify lines or code blocks generated by AI. Your submission will be scanned by AI tools to detect code generated by AI.
+- **Node.js** ≥ 20 (avec `fetch` global)
+- **npm**
+- Un projet **Firebase** avec :
+  - Firestore activé
+  - Authentication (email/mot de passe) activée
+  - Cloud Messaging activé (pour les notifications)
 
 ---
 
-## Submission Instructions
+## Installation
 
-### 1. Repository Setup
+```bash
+# 1. Installer les dépendances
+npm install
 
-- **Private Git Repository**: Create a private Git repository on a platform (e.g., GitHub, GitLab, Bitbucket). Provide your GitHub username if using GitHub for access sharing.
-- **Branch Structure**: Use meaningful branch names for features. The main branch (e.g., `main` or `master`) should contain the final working version.
+# 2. Placer la clé de compte de service Firebase
+#    Créer le dossier credentials/ et y copier le fichier de service account du projet Firebase
+mkdir -p credentials
+#   puis déposer firebase-service-account.json dedans
 
-### 2. Project Structure
+# 3. Copier le fichier d'environnement et le compléter
+cp .env.example .env
+```
 
-- Include all necessary files and folders such as `src`, `public`, `styles`, etc.
-- Organize the project for ease of review.
+### Variables d'environnement (`.env`)
 
-### 3. README File
+| Variable | Description |
+|---|---|
+| `PORT` | Port du serveur (défaut `3000`) |
+| `JWT_SECRET` | (non utilisé actuellement, réservé) |
+| `JWT_EXPIRES_IN` | (non utilisé actuellement, réservé) |
+| `FIREBASE_PROJECT_ID` | ID du projet Firebase |
+| `FIREBASE_CLIENT_EMAIL` | Email du compte de service |
+| `FIREBASE_PRIVATE_KEY` | Clé privée du compte de service |
+| `FIREBASE_WEB_API_KEY` | **Clé Web** du projet Firebase (nécessaire pour `/auth/register` et `/auth/login`) |
 
-Include a detailed `README.md` file at the root of your repository with:
+> ⚠️ **Sécurité** : ne jamais committer le `.env` ni le fichier `credentials/firebase-service-account.json`.
+> Ces fichiers sont déjà exclus via `.gitignore`.
 
-- **Project Overview**: A brief description of the project and its features.
-- **Setup Instructions**: Steps to set up and run the project locally, including dependencies.
-- **Features**: A detailed description of implemented features and any additional ones.
-- **Known Issues**: Any limitations or unresolved issues.
-- **Future Improvements (optional)**: Suggestions for additional features or improvements.
+---
 
-### 4. Demo and Documentation
+## Démarrage
 
-- **Live Demo (Mandatory)**: Deploy the app using a platform (e.g., Firebase, Vercel, Netlify, GitHub Pages). Provide the live demo link in the README.
-- **Video Presentation (Optional)**: Include a video walkthrough explaining features and design decisions (e.g., YouTube or Vimeo).
+```bash
+# Développement (avec rechargement automatique)
+npm run start:dev
 
-### 5. Code Quality
+# Production
+npm run build
+npm run start:prod
+```
 
-- Write clean, well-organized code following best practices.
-- Add comments to explain complex logic and decisions.
+Le serveur écoute sur `http://localhost:3000` (ou `$PORT`).
 
-### 6. Submission Deadline
+| Ressource | URL |
+|---|---|
+| Swagger UI | `http://localhost:3000/docs` |
+| JSON OpenAPI | `http://localhost:3000/docs-json` |
+| Santé | `GET /` |
 
-- Submit the project repository before the specified deadline. Late submissions require prior approval.
+---
 
-### 7. Access and Sharing
+## Utilisation de l'API
 
-- Add designated reviewers to your private repository with read access.
-- Provide any necessary credentials (e.g., demo accounts, passwords) for app access.
+Toutes les routes (sauf `register` / `login`) exigent un header :
 
-### 8. Contact Information
+```
+Authorization: Bearer <idToken>
+```
 
-- Include your contact details (email or phone) in the README or submission message for clarifications or discussions.
+L'`idToken` s'obtient via `POST /auth/login` (ou `POST /auth/register`) puis est vérifié par le `FirebaseAuthGuard`.
+
+### Exemple rapide
+
+```bash
+# 1. Connexion
+curl -X POST http://localhost:3000/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"a@b.com","password":"secret"}'
+# -> { "accessToken": "...", "user": { ... } }
+
+# 2. Créer un tableau
+curl -X POST http://localhost:3000/boards \
+  -H "Authorization: Bearer <accessToken>" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Mon projet"}'
+```
+
+---
+
+## Temps réel (Socket.IO)
+
+Le client se connecte au serveur Socket.IO puis rejoint la room d'un tableau :
+
+```ts
+const socket = io('http://localhost:3000');
+socket.emit('joinBoard', boardId);          // rejoint la room "board:<boardId>"
+socket.on('task:created', (task) => { /* ... */ });
+```
+
+Événements émis par le serveur :
+
+| Domaine | Événements |
+|---|---|
+| Boards | `board:created`, `board:updated`, `board:deleted`, `board:members.updated` |
+| Colonnes | `column:created`, `column:updated`, `column:deleted`, `column:reordered` |
+| Tâches | `task:created`, `task:updated`, `task:moved`, `task:reordered`, `task:deleted` |
+| Labels | `label:created`, `label:updated`, `label:deleted` |
+| Commentaires | `comment:created`, `comment:deleted` |
+| Journal | `activity:created` |
+
+---
+
+## Structure du projet
+
+```
+src/
+├── main.ts                  # Bootstrap (CORS, ValidationPipe, Swagger)
+├── app.module.ts
+├── auth/                    # Authentification (register/login/me)
+├── users/                   # Profils utilisateurs, tokens FCM, rôles
+├── boards/                  # Tableaux + membres
+├── columns/                 # Colonnes
+├── tasks/                   # Tâches (CRUD, move, reorder, filtres)
+├── comments/                # Commentaires
+├── labels/                  # Labels
+├── activities/              # Journal d'activité
+├── notifications/           # Envoi FCM
+├── realtime/                # Socket.IO (rooms par board)
+├── common/                  # Guards (FirebaseAuth, Roles), décorateurs, filtres
+└── config/                  # Initialisation Firebase Admin
+```
+
+Chaque module suit le pattern NestJS : `controller.ts`, `service.ts`, `dto/`, `entities/`, `module.ts`.
+
+---
+
+## Tests
+
+```bash
+# Tests unitaires
+npm test
+
+# Tests e2e
+npm run test:e2e
+
+# Couverture
+npm run test:cov
+```
+
+---
+
+## Problèmes connus / limites
+
+- Les endpoints `/auth/register` et `/auth/login` nécessitent `FIREBASE_WEB_API_KEY` dans le `.env` (clé Web du projet Firebase).
+- Le tri de l'historique d'activité se fait en mémoire (évite un index composé Firestore).
+- La pagination des tâches est appliquée côté serveur après filtrage.
+
+---
+
+## Améliorations futures
+
+- Frontend (React/Redux ou Angular) — en cours de développement
+- Mode sombre (dark mode)
+- Support hors-ligne (offline)
+- Tests e2e complets sur les parcours critiques
