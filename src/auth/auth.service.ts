@@ -1,6 +1,7 @@
 import { Injectable, BadRequestException, UnauthorizedException } from '@nestjs/common';
 import {  type DecodedIdToken } from 'firebase-admin/auth';
 import { UsersService } from '../users/users.service';
+import { EmailService } from '../email/email.service';
 import { firestore } from '../config/firebase.config';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
@@ -22,7 +23,10 @@ function apiKey(): string {
 
 @Injectable()
 export class AuthService {
-  constructor(private readonly usersService: UsersService) {}
+  constructor(
+    private readonly usersService: UsersService,
+    private readonly emailService: EmailService,
+  ) {}
 
   // inscription : crée le compte Firebase puis le profil dans Firestore
   async register(dto: RegisterDto) {
@@ -50,6 +54,11 @@ export class AuthService {
       name: dto.displayName ?? '',
       picture: null,
     });
+
+    await this.emailService.sendWelcome(
+      user.email,
+      user.displayName || user.email.split('@')[0],
+    );
 
     return {
       accessToken: data.idToken,

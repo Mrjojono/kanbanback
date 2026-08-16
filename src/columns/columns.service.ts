@@ -82,7 +82,19 @@ export class ColumnsService {
   async delete(columnId: string, userId: string): Promise<void> {
     const column = await this.findOne(columnId, userId);
     await this.boardsService.assertMember(column.boardId, userId, ['admin']);
-    await this.collection.doc(columnId).delete();
+
+    const tasks = await firestore
+      .collection('tasks')
+      .where('columnId', '==', columnId)
+      .get();
+
+    const batch = firestore.batch();
+    for (const doc of tasks.docs) {
+      batch.delete(doc.ref);
+    }
+    batch.delete(this.collection.doc(columnId));
+    await batch.commit();
+
     this.realtimeService.emitToBoard(column.boardId, 'column:deleted', { id: columnId });
     await this.activitiesService.log(column.boardId, userId, 'column.deleted', 'column', columnId, { name: column.name });
   }

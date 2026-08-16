@@ -18,7 +18,7 @@ L'API permet de gérer des tableaux (boards), colonnes, tâches, commentaires et
 | Temps réel | Socket.IO |
 | Notifications push | Firebase Cloud Messaging (FCM) |
 | Documentation API | Swagger (`@nestjs/swagger`) |
-| Tests | Jest (unitaires) + Supertest (e2e) |
+| Tests | Jest (unitaires) |
 
 ---
 
@@ -37,6 +37,7 @@ L'API permet de gérer des tableaux (boards), colonnes, tâches, commentaires et
 - **Journal d'activité** : trace de toutes les actions sur un tableau (`GET /boards/:boardId/activities`)
 - **Temps réel** : événements Socket.IO poussés aux clients connectés sur un tableau
 - **Notifications FCM** : envoi automatique à la personne assignée à une tâche
+- **Emails (Resend)** : bienvenue à l'inscription, notification d'assignation de tâche, invitation à un board, notification de changement de rôle
 - **Validation** : `class-validator` sur toutes les entrées (whitelist activée)
 
 ---
@@ -78,6 +79,9 @@ cp .env.example .env
 | `FIREBASE_CLIENT_EMAIL` | Email du compte de service |
 | `FIREBASE_PRIVATE_KEY` | Clé privée du compte de service |
 | `FIREBASE_WEB_API_KEY` | **Clé Web** du projet Firebase (nécessaire pour `/auth/register` et `/auth/login`) |
+| `RESEND_API_KEY` | Clé API Resend — nécessaire pour envoyer les emails transactionnels |
+| `RESEND_FROM` | Expéditeur des emails (défaut `Atlas Kanban <no-reply@atlas.dev>`) |
+| `FRONTEND_URL` | URL du frontend utilisée dans les liens des emails (défaut `http://localhost:4200`) |
 
 > ⚠️ **Sécurité** : ne jamais committer le `.env` ni le fichier `credentials/firebase-service-account.json`.
 > Ces fichiers sont déjà exclus via `.gitignore`.
@@ -101,7 +105,6 @@ Le serveur écoute sur `http://localhost:3000` (ou `$PORT`).
 |---|---|
 | Swagger UI | `http://localhost:3000/docs` |
 | JSON OpenAPI | `http://localhost:3000/docs-json` |
-| Santé | `GET /` |
 
 ---
 
@@ -171,6 +174,7 @@ src/
 ├── labels/                  # Labels
 ├── activities/              # Journal d'activité
 ├── notifications/           # Envoi FCM
+├── email/                   # Emails transactionnels via Resend
 ├── realtime/                # Socket.IO (rooms par board)
 ├── common/                  # Guards (FirebaseAuth, Roles), décorateurs, filtres
 └── config/                  # Initialisation Firebase Admin
@@ -185,9 +189,6 @@ Chaque module suit le pattern NestJS : `controller.ts`, `service.ts`, `dto/`, `e
 ```bash
 # Tests unitaires
 npm test
-
-# Tests e2e
-npm run test:e2e
 
 # Couverture
 npm run test:cov
@@ -205,7 +206,6 @@ npm run test:cov
 
 ## Améliorations futures
 
-- Frontend (React/Redux ou Angular) — en cours de développement
+- Frontend (Angular) — en cours de développement
 - Mode sombre (dark mode)
 - Support hors-ligne (offline)
-- Tests e2e complets sur les parcours critiques

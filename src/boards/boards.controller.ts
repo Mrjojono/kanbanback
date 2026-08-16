@@ -96,4 +96,14 @@ export class BoardsController {
   ) {
     return this.boardsService.updateMemberRole(id, userId, role, currentUser.uid);
   }
+
+  /** Transfère la propriété du tableau à un autre admin (réservé au propriétaire) */
+  @Post(':id/members/:userId/transfer')
+  transferOwnership(
+    @Param('id') id: string,
+    @Param('userId') userId: string,
+    @CurrentUser() currentUser: DecodedIdToken,
+  ) {
+    return this.boardsService.transferOwnership(id, userId, currentUser.uid);
+  }
 }

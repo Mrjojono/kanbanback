@@ -57,6 +57,12 @@ export class TasksController {
     return this.tasksService.findAllByColumn(columnId, currentUser.uid);
   }
 
+  /** Liste les tâches assignées à l'utilisateur connecté (tous boards confondus) */
+  @Get('mine')
+  findMyTasks(@CurrentUser() currentUser: DecodedIdToken) {
+    return this.tasksService.findMyTasks(currentUser.uid);
+  }
+
 
   /** Détail d'une tâche */
   @Get(':id')
@@ -126,6 +132,17 @@ export class TasksController {
     @CurrentUser() currentUser: DecodedIdToken,
   ) {
     return this.tasksService.removeAssignee(id, assigneeId, currentUser.uid);
+  }
+
+  /** Incrémente le compteur de vues de la tâche */
+  @Post(':id/view')
+  async registerView(
+    @Param('id') id: string,
+    @CurrentUser() currentUser: DecodedIdToken,
+  ) {
+    await this.tasksService.findOne(id, currentUser.uid);
+    await this.tasksService.incrementViewsCount(id);
+    return { success: true };
   }
 
   /** Supprime une tâche */

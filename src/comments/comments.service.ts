@@ -80,4 +80,25 @@ export class CommentsService {
 
     this.realtimeService.emitToBoard(comment.boardId, 'comment:deleted', { id: commentId });
   }
+
+  // edition : reservee a l'auteur du commentaire
+  async update(commentId: string, text: string, userId: string): Promise<Comment> {
+    const doc = await this.collection.doc(commentId).get();
+    if (!doc.exists) {
+      throw new NotFoundException(`Comment ${commentId} not found`);
+    }
+    const comment = { id: doc.id, ...doc.data() } as Comment;
+
+    await this.tasksService.findOne(comment.taskId, userId);
+
+    if (comment.authorId !== userId) {
+      throw new ForbiddenException('You can only edit your own comments');
+    }
+
+    await doc.ref.update({ text });
+    const updated = await doc.ref.get();
+    const updatedComment = { id: doc.id, ...updated.data() } as Comment;
+    this.realtimeService.emitToBoard(comment.boardId, 'comment:updated', updatedComment);
+    return updatedComment;
+  }
 }

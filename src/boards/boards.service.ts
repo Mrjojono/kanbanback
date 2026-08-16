@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException, BadRequestException } from '@nestjs/common';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { firestore } from '../config/firebase.config';
 import { Board } from './entities/board.entity';
@@ -8,6 +8,9 @@ import { UpdateBoardDto } from './dto/update-board.dto';
 import { RealtimeService } from '../realtime/realtime.service';
 
 import { ActivitiesService } from '../activities/activities.service';
+import { EmailService } from '../email/email.service';
+import { UsersService } from '../users/users.service';
+import { NotificationsService } from '../notifications/notifications.service';
 
 @Injectable()
 export class BoardsService {
@@ -16,6 +19,9 @@ export class BoardsService {
   constructor(
     private readonly realtimeService: RealtimeService,
     private readonly activitiesService: ActivitiesService,
+    private readonly emailService: EmailService,
+    private readonly usersService: UsersService,
+    private readonly notificationsService: NotificationsService,
   ) {}
 
 
@@ -127,6 +133,28 @@ export class BoardsService {
     const updated = await this.findOne(boardId);
     this.realtimeService.emitToBoard(boardId, 'board:members.updated', updated);
     await this.activitiesService.log(boardId, requesterId, 'member.added', 'member', userIdToAdd, { role });
+
+    // email d'invitation au nouveau membre
+    try {
+      const invited = await this.usersService.findOne(userIdToAdd);
+      const inviter = await this.usersService.findOne(requesterId);
+      await this.emailService.sendBoardInvite(
+        invited.email,
+        invited.displayName || invited.email.split('@')[0],
+        board.name,
+        role,
+        inviter.displayName || 'Un membre',
+        board.id,
+      );
+      await this.notificationsService.notifyUser(
+        userIdToAdd,
+        'Invitation à un board',
+        `${inviter.displayName || 'Un membre'} vous a ajouté à « ${board.name} » (${role}).`,
+        { boardId: board.id },
+      );
+    } catch {
+      // on ne bloque pas l'ajout si le profil du membre n'existe pas
+    }
     return updated;
   }
 
@@ -187,6 +215,40 @@ export class BoardsService {
     const updated = await this.findOne(boardId);
     this.realtimeService.emitToBoard(boardId, 'board:members.updated', updated);
     await this.activitiesService.log(boardId, requesterId, 'member.role.updated', 'member', userId, { role });
+    return updated;
+  }
+
+  /**
+   * Transfère la propriété d'un tableau à un autre membre (admin uniquement, destinataire admin).
+   * L'ancien propriétaire devient admin.
+   */
+  async transferOwnership(boardId: string, newOwnerId: string, requesterId: string): Promise<Board> {
+    const board = await this.findOne(boardId);
+    this.checkPermission(board, requesterId, ['admin']);
+
+    if (requesterId !== board.ownerId) {
+      throw new ForbiddenException('Only the owner can transfer ownership');
+    }
+    if (newOwnerId === requesterId) {
+      throw new BadRequestException('New owner must be a different user');
+    }
+    if (board.memberRoles[newOwnerId] !== 'admin') {
+      throw new BadRequestException('New owner must be an admin');
+    }
+
+    await this.collection.doc(boardId).update({
+      ownerId: newOwnerId,
+      memberRoles: {
+        ...board.memberRoles,
+        [newOwnerId]: 'admin',
+        [requesterId]: 'admin',
+      },
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+
+    const updated = await this.findOne(boardId);
+    this.realtimeService.emitToBoard(boardId, 'board:members.updated', updated);
+    await this.activitiesService.log(boardId, requesterId, 'member.transferred', 'member', newOwnerId);
     return updated;
   }
 

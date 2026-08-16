@@ -5,11 +5,12 @@ import {
   Patch,
   Param,
   Body,
+  Query,
   UseGuards,
   ForbiddenException
 } from '@nestjs/common';
 import { UsersService } from './users.service';
-import { UpdateUserDto } from './dto/update-user.dto';
+import { UpdateProfileDto } from './dto/update-profile.dto';
 import { FirebaseAuthGuard } from '../common/guards/firebase-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
@@ -23,6 +24,12 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 @UseGuards(FirebaseAuthGuard)
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
+
+  /** Recherche d'utilisateurs par email (préfixe) — pour inviter sur un board */
+  @Get('search')
+  search(@Query('email') email: string, @Query('limit') limit?: string) {
+    return this.usersService.searchByEmail(email ?? '', limit ? Number(limit) : 10);
+  }
 
   /** Voir le profil de n'importe quel utilisateur */
   @Get(':id')
@@ -44,7 +51,7 @@ export class UsersController {
   @Patch(':id')
   update(
     @Param('id') id: string,
-    @Body() dto: UpdateUserDto,
+    @Body() dto: UpdateProfileDto,
     @CurrentUser() currentUser: DecodedIdToken,
   ) {
     if (currentUser.uid !== id) {

@@ -2,6 +2,7 @@ import {
   Controller,
   Get,
   Post,
+  Patch,
   Delete,
   Param,
   Body,
@@ -9,6 +10,7 @@ import {
 } from '@nestjs/common';
 import { CommentsService } from './comments.service';
 import { CreateCommentDto } from './dto/create-comment.dto';
+import { UpdateCommentDto } from './dto/update-comment.dto';
 import { FirebaseAuthGuard } from '../common/guards/firebase-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import type { DecodedIdToken } from 'firebase-admin/auth';
@@ -47,5 +49,15 @@ export class CommentsController {
     @CurrentUser() currentUser: DecodedIdToken,
   ) {
     return this.commentsService.delete(commentId, currentUser.uid);
+  }
+
+  /** Modifie un commentaire (auteur uniquement) */
+  @Patch('comments/:commentId')
+  update(
+    @Param('commentId') commentId: string,
+    @Body() dto: UpdateCommentDto,
+    @CurrentUser() currentUser: DecodedIdToken,
+  ) {
+    return this.commentsService.update(commentId, dto.text, currentUser.uid);
   }
 }

@@ -13,6 +13,8 @@ import { RealtimeService } from '../realtime/realtime.service';
 // journalisation et notifications ajoutees avec l'aide d'une IA (commentaires d'attribution exigés par le sujet)
 import { ActivitiesService } from '../activities/activities.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { EmailService } from '../email/email.service';
+import { UsersService } from '../users/users.service';
 
 @Injectable()
 export class TasksService {
@@ -24,6 +26,8 @@ export class TasksService {
     private readonly realtimeService: RealtimeService,
     private readonly activitiesService: ActivitiesService,
     private readonly notificationsService: NotificationsService,
+    private readonly emailService: EmailService,
+    private readonly usersService: UsersService,
   ) {}
 
 
@@ -178,6 +182,29 @@ export class TasksService {
     return snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() } as Task));
   }
 
+  /**
+   * Liste les tâches assignées à un utilisateur sur tous ses boards
+   * (regroupe les boardIds des boards dont il est membre, puis filtre assigneeIds).
+   */
+  async findMyTasks(userId: string): Promise<Task[]> {
+    const boards = await this.boardsService.findAllForUser(userId);
+    const boardIds = boards.map((b) => b.id);
+    if (boardIds.length === 0) return [];
+
+    // Firestore limite 'in' à 10 valeurs → on découpe par tranches de 10
+    const results: Task[] = [];
+    for (let i = 0; i < boardIds.length; i += 10) {
+      const chunk = boardIds.slice(i, i + 10);
+      const snapshot = await this.collection
+        .where('boardId', 'in', chunk)
+        .where('assigneeIds', 'array-contains', userId)
+        .get();
+      results.push(...snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() } as Task)));
+    }
+
+    return results;
+  }
+
   async findOne(taskId: string, userId: string): Promise<Task> {
     const doc = await this.collection.doc(taskId).get();
     if (!doc.exists) {
@@ -196,6 +223,8 @@ export class TasksService {
 
     if (dto.dueDate) {
       updateData.dueDate = Timestamp.fromDate(dto.dueDate);
+    } else if (dto.dueDate === null) {
+      updateData.dueDate = FieldValue.delete();
     }
     if (dto.label === null) {
       updateData.label = FieldValue.delete();
@@ -279,10 +308,25 @@ export class TasksService {
       // on previent la personne assignee via FCM
       await this.notificationsService.notifyUser(
         assigneeId,
-        'Nouvelle tache assignee',
+        'Nouvelle tâche assignée',
         task.title,
         { taskId, boardId: task.boardId },
       );
+
+      // et par email
+      try {
+        const assignee = await this.usersService.findOne(assigneeId);
+        const board = await this.boardsService.findOne(task.boardId);
+        await this.emailService.sendTaskAssigned(
+          assignee.email,
+          assignee.displayName || assignee.email.split('@')[0],
+          task.title,
+          board.name,
+          board.id,
+        );
+      } catch {
+        // on ne bloque pas l'operation si le profil ou le board n'existe pas
+      }
     }
 
     const updated = await this.findOne(taskId, userId);
@@ -331,7 +375,13 @@ export class TasksService {
   async delete(taskId: string, userId: string): Promise<void> {
     const task = await this.findOne(taskId, userId);
     await this.boardsService.assertMember(task.boardId, userId, ['admin']);
-    await this.collection.doc(taskId).delete();
+
+    const commentsSnapshot = await firestore.collection('comments').where('taskId', '==', taskId).get();
+    const batch = firestore.batch();
+    commentsSnapshot.docs.forEach((doc) => batch.delete(doc.ref));
+    batch.delete(this.collection.doc(taskId));
+    await batch.commit();
+
     this.realtimeService.emitToBoard(task.boardId, 'task:deleted', { id: taskId });
     await this.activitiesService.log(task.boardId, userId, 'task.deleted', 'task', taskId, {
       title: task.title,
