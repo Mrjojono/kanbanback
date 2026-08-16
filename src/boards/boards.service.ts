@@ -101,7 +101,34 @@ export class BoardsService {
   async delete(boardId: string, userId: string): Promise<void> {
     const board = await this.findOne(boardId);
     this.checkPermission(board, userId, ['admin']);
-    await this.collection.doc(boardId).delete();
+
+    const batch = firestore.batch();
+
+    // Supprimer les tâches du board
+    const tasksSnapshot = await firestore.collection('tasks').where('boardId', '==', boardId).get();
+    tasksSnapshot.docs.forEach(doc => batch.delete(doc.ref));
+
+    // Supprimer les colonnes
+    const columnsSnapshot = await firestore.collection('columns').where('boardId', '==', boardId).get();
+    columnsSnapshot.docs.forEach(doc => batch.delete(doc.ref));
+
+    // Supprimer les labels
+    const labelsSnapshot = await firestore.collection('labels').where('boardId', '==', boardId).get();
+    labelsSnapshot.docs.forEach(doc => batch.delete(doc.ref));
+
+    // Supprimer les commentaires liés aux tâches du board
+    const commentsSnapshot = await firestore.collection('comments').where('boardId', '==', boardId).get();
+    commentsSnapshot.docs.forEach(doc => batch.delete(doc.ref));
+
+    // Supprimer les activités
+    const activitiesSnapshot = await firestore.collection('activities').where('boardId', '==', boardId).get();
+    activitiesSnapshot.docs.forEach(doc => batch.delete(doc.ref));
+
+    // Supprimer le board lui-même
+    batch.delete(this.collection.doc(boardId));
+
+    await batch.commit();
+
     this.realtimeService.emitToBoard(boardId, 'board:deleted', { id: boardId });
     await this.activitiesService.log(boardId, userId, 'board.deleted', 'board', boardId, { name: board.name });
   }

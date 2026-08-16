@@ -14,6 +14,7 @@ import { CreateTaskDto } from './dto/create-task.dto';
 import { UpdateTaskDto } from './dto/update-task.dto';
 import { MoveTaskDto } from './dto/move-task.dto';
 import { QueryTasksDto } from './dto/query-tasks.dto';
+import { ReorderDto } from './dto/reorder.dto';
 import { FirebaseAuthGuard } from '../common/guards/firebase-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import type { DecodedIdToken } from 'firebase-admin/auth';
@@ -98,10 +99,10 @@ export class TasksController {
   @Patch('column/:columnId/reorder')
   reorder(
     @Param('columnId') columnId: string,
-    @Body() taskOrders: { id: string; order: number }[],
+    @Body() dto: ReorderDto,
     @CurrentUser() currentUser: DecodedIdToken,
   ) {
-    return this.tasksService.reorder(columnId, taskOrders, currentUser.uid);
+    return this.tasksService.reorder(columnId, dto.taskOrders, currentUser.uid);
   }
 
   /** Met à jour la checklist d'une tâche */

@@ -7,7 +7,7 @@ export interface AppNotification {
   uid: string;
   title: string;
   body: string;
-  /** Contexte d'action (boardId, taskId...) */
+
   data?: Record<string, string>;
   read: boolean;
   createdAt: Timestamp;

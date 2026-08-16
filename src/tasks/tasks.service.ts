@@ -292,6 +292,7 @@ export class TasksService {
 
     const updated = await this.findOne(taskId, userId);
     this.realtimeService.emitToBoard(task.boardId, 'task:updated', updated);
+    await this.activitiesService.log(task.boardId, userId, 'task.updated', 'task', taskId, { checklist: true });
     return updated;
   }
 

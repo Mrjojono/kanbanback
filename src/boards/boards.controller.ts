@@ -11,6 +11,7 @@ import {
 import { BoardsService } from './boards.service';
 import { CreateBoardDto } from './dto/create-board.dto';
 import { UpdateBoardDto } from './dto/update-board.dto';
+import { AddMemberDto } from './dto/add-member.dto';
 import { FirebaseAuthGuard } from '../common/guards/firebase-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import type { DecodedIdToken } from 'firebase-admin/auth';
@@ -70,10 +71,10 @@ export class BoardsController {
   @Post(':id/members')
   addMember(
     @Param('id') id: string,
-    @Body() body: { userId: string; role: 'admin' | 'member' | 'viewer' },
+    @Body() dto: AddMemberDto,
     @CurrentUser() currentUser: DecodedIdToken,
   ) {
-    return this.boardsService.addMember(id, body.userId, body.role, currentUser.uid);
+    return this.boardsService.addMember(id, dto.userId, dto.role, currentUser.uid);
   }
 
   /** Retire un membre du tableau (réservé aux admins) */

@@ -70,7 +70,10 @@ export class UsersService {
 
   // Mettre à jour certains champs (displayName, photoURL...)
   async update(uid: string, data: Partial<User>): Promise<User> {
-    await this.collection.doc(uid).update(data);
+    const plain: Record<string, any> = {};
+    if (data.displayName !== undefined) plain.displayName = data.displayName;
+    if (data.photoURL !== undefined) plain.photoURL = data.photoURL;
+    await this.collection.doc(uid).update(plain);
     return this.findOne(uid);
   }
 

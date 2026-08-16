@@ -6,6 +6,7 @@ import { CreateCommentDto } from './dto/create-comment.dto';
 import { TasksService } from '../tasks/tasks.service';
 import { BoardsService } from '../boards/boards.service';
 import { RealtimeService } from '../realtime/realtime.service';
+import { ActivitiesService } from '../activities/activities.service';
 
 @Injectable()
 export class CommentsService {
@@ -15,6 +16,7 @@ export class CommentsService {
     private readonly tasksService: TasksService,
     private readonly boardsService: BoardsService,
     private readonly realtimeService: RealtimeService,
+    private readonly activitiesService: ActivitiesService,
   ) {}
 
   // ajoute un commentaire a une tache (l'utilisateur doit etre membre du board)
@@ -41,6 +43,7 @@ export class CommentsService {
 
     // on previent les clients connectes au board
     this.realtimeService.emitToBoard(task.boardId, 'comment:created', comment);
+    await this.activitiesService.log(task.boardId, userId, 'comment.created', 'comment', comment.id, { taskId, text: dto.text.substring(0, 100) });
     return comment;
   }
 
@@ -79,6 +82,7 @@ export class CommentsService {
     await this.tasksService.decrementCommentsCount(comment.taskId);
 
     this.realtimeService.emitToBoard(comment.boardId, 'comment:deleted', { id: commentId });
+    await this.activitiesService.log(comment.boardId, userId, 'comment.deleted', 'comment', commentId, { taskId: comment.taskId });
   }
 
   // edition : reservee a l'auteur du commentaire
@@ -99,6 +103,7 @@ export class CommentsService {
     const updated = await doc.ref.get();
     const updatedComment = { id: doc.id, ...updated.data() } as Comment;
     this.realtimeService.emitToBoard(comment.boardId, 'comment:updated', updatedComment);
+    await this.activitiesService.log(comment.boardId, userId, 'comment.updated', 'comment', commentId, { taskId: comment.taskId });
     return updatedComment;
   }
 }
